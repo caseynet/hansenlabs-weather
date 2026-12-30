@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HansenLabs weather board</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101418);--ink:light-dark(#14181c,#eef2f5);--soft:light-dark(#56616b,#a5b0ba);--line:light-dark(#d9dfe4,#2c343c);--band:light-dark(#0b3a5b,#0b3a5b);--panel:light-dark(#f1f4f6,#1a2026);--bar:light-dark(#d5622b,#ee8a55);
+--r0:light-dark(#aab4bc,#56626d);--r1:light-dark(#2a78d6,#3987e5);--r2:light-dark(#d64f8e,#e0689f);--r3:light-dark(#6a3fb5,#9a7be0);--r4:light-dark(#c62828,#f0524f)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk","Segoe UI",system-ui,sans-serif;overflow-x:clip}
+.in{max-width:1240px;margin:auto;padding:0 20px}
+header{background:var(--band);color:#fff;padding:22px 0 30px}
+.top{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between}
+h1{font-size:26px;line-height:1.1;margin:0;font-weight:600}
+h2{font-size:30px;line-height:1.1;margin:0 0 6px}h3{font-size:19px;margin:0 0 6px}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 18px;border:1px solid #ffffff80;border-radius:6px;background:none;color:#fff;cursor:pointer}
+button:hover{background:#ffffff1f}button:focus-visible,a:focus-visible{outline:3px solid #ffb48a;outline-offset:2px}
+button:disabled{opacity:.6}
+html{scroll-padding-top:60px;scroll-behavior:smooth}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+nav{position:sticky;top:0;z-index:5;background:#072a43;padding:8px 0}nav .in{display:flex;gap:8px}
+nav a{display:flex;align-items:center;min-height:44px;padding:0 18px;border-radius:6px;background:#ffffff1f;color:#fff;text-decoration:none;font-size:15px;font-weight:600;white-space:nowrap}nav a:hover{background:#ffffff3d}
+@media(max-width:420px){nav a{padding:0 13px}}
+#stamp{color:#cfe0ec;font-size:15px}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px}
+header .three{margin-top:26px}
+.now h2{font-size:22px;font-weight:500}
+.temp{font-size:clamp(76px,9vw,116px);line-height:.95;font-weight:300;letter-spacing:-.04em}
+.sky{font-size:20px;margin:4px 0 12px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;margin:0;font-size:15px}dt{color:#b9d0e0}dd{margin:0}
+.src{font-size:13px;color:#b9d0e0;margin:12px 0 0}
+#alerts:not(:empty){background:light-dark(#ffe3d3,#4b2414)}#alerts .in{padding-block:14px}
+#alerts p{margin:4px 0}details{margin:2px 0}summary{cursor:pointer;padding:4px 0}
+details pre{white-space:pre-wrap;font:15px/1.5 inherit;font-family:inherit;margin:4px 0 10px;max-width:75ch}
+section{padding:36px 0}section+section{border-top:1px solid var(--line)}
+.sub{color:var(--soft);margin:0 0 20px;max-width:70ch}
+.next{margin:0 0 14px}
+.day{display:grid;grid-template-columns:44px 1fr auto;gap:2px 10px;padding:9px 0;border-top:1px solid var(--line);font-size:15px}
+.day b{font-weight:600}.day .t{white-space:nowrap;font-variant-numeric:tabular-nums}.day .p{grid-column:2/4;color:var(--soft);font-size:14px}
+.track{grid-column:2/4;height:6px;border-radius:3px;background:var(--panel);position:relative;margin:3px 0}.track i{position:absolute;inset-block:0;border-radius:3px;background:var(--bar)}
+.travel{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:36px;align-items:start}
+svg{display:block;width:100%;height:auto;background:var(--panel);border-radius:8px}
+svg text{fill:var(--ink);font-weight:600;paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin:round}
+.key{display:flex;flex-wrap:wrap;gap:4px 18px;margin:12px 0 0;padding:0;list-style:none;font-size:14px}
+.key i,.rd i{display:inline-block;width:18px;height:5px;border-radius:3px;margin-right:7px;vertical-align:middle}
+.key .x,.rd .x{width:auto;height:auto;font-style:normal;font-weight:700;color:var(--r4)}
+.rd{margin-bottom:24px}.rd ul{margin:0;padding:0;list-style:none}.rd li{padding:7px 0;border-top:1px solid var(--line);font-size:15px}.rd small{display:block;color:var(--soft);font-size:14px}
+.err{color:light-dark(#a32020,#ff9b94)}header .err{color:#ffc9b5}
+footer{padding:20px 0 40px;color:var(--soft);font-size:14px}a{color:inherit}
+#frame{position:relative;border-radius:8px;overflow:hidden;background:var(--panel);aspect-ratio:1200/828}
+#imgs img{position:absolute;inset:0;width:100%;height:100%}#frame>*{position:absolute;inset:0;width:100%;height:100%;border-radius:0;background:none}#frame img{opacity:0}#frame img.on{opacity:.85}
+.radar{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(0,1fr);gap:36px;align-items:start}
+#rt{font-size:30px;line-height:1.1;margin:0 0 4px;font-weight:600;font-variant-numeric:tabular-nums}
+#rs{width:100%;height:44px;margin:10px 0;accent-color:var(--bar)}
+#rp{border-color:var(--soft);color:var(--ink);min-width:140px}#rp:hover{background:var(--panel)}
+.dbz{height:10px;border-radius:3px;margin:24px 0 4px;background:linear-gradient(90deg,#5269a3,#435e9f,#4e7fb3,#5aa1c8,#5ab9c1,#55cbad,#43d682,#25d644,#0dce13,#0cac11,#0b890f,#0a760c,#096209,#5c8a05,#c9c502,#fad70a,#f1c31e,#ecb229,#f6b113,#fd0000,#d40707,#ab0e0f,#a70a0b,#ae0304,#f8dbfe,#eb9dfc,#e774fc,#f374fd,#aa00fb,#8200e7)}
+.ends{display:flex;justify-content:space-between;font-size:14px;color:var(--soft)}
+@media(max-width:600px){#over text{font-size:42px}#over circle{r:14px}#map text{font-size:31px}}
+@media(max-width:820px){.three,.travel,.radar{grid-template-columns:minmax(0,1fr)}header .three{gap:0}.now{padding:18px 0;border-top:1px solid #ffffff33}}
+</style></head><body>
+<nav aria-label="Sections"><div class="in"><a href="#radar">Radar</a><a href="#forecast">Forecast</a><a href="#road-conditions">Road conditions</a></div></nav>
+<header><div class="in"><div class="top"><h1>HansenLabs weather board</h1><div class="top"><span id="stamp" role="status">Loading…</span><button id="go">Refresh</button></div></div>
+<div class="three" id="now"></div></div></header>
+<div id="alerts"></div>
+<main class="in">
+<section id="radar"><h2>Iowa radar</h2><p class="sub">National Weather Service radar across the state. Play it to see the last hour move.</p>
+<div class="radar"><div id="frame"><svg id="base" viewBox="0 0 1200 828" aria-hidden="true"></svg><div id="imgs" role="img" aria-label="Radar image of Iowa"></div><svg id="over" viewBox="0 0 1200 828" aria-hidden="true"></svg></div>
+<div><p id="rt">Loading…</p><p class="sub" id="rn" role="status" style="margin:0"></p><input type="range" id="rs" min="0" max="0" value="0" aria-label="Radar time" disabled><button id="rp" disabled>Play last hour</button>
+<div class="dbz"></div><div class="ends"><span>Light</span><span>Moderate</span><span>Heavy</span></div></div></div></section>
+<section id="forecast"><h2>Forecast</h2><p class="sub">National Weather Service, next seven days. Bars share one temperature scale across all three sites.</p><div class="three" id="fc"></div></section>
+<section id="road-conditions"><h2>Road conditions</h2><p class="sub">Iowa DOT winter conditions, plus closures and warnings caused by weather, within <span id="mi"></span> miles of each site. Construction and other closures are left out; see all of them at <a href="https://www.511ia.org">511ia.org</a> before you leave.</p>
+<div class="travel"><div><div id="map"></div><ul class="key" id="key"></ul></div><div id="roads"></div></div></section>
+</main>
+<footer><div class="in">Weather from the <a href="https://www.weather.gov">National Weather Service</a>. Roads from the Iowa DOT 511 data feeds. Refreshes every 10 minutes while open. Sites are placed at each city’s center.</div></footer>
+<script>{
+// To move a site, change its lat/lon.
+const SITES=[{n:'Manchester',lat:42.4842,lon:-91.4557},{n:'Mason City',lat:43.1536,lon:-93.2010},{n:'Cedar Rapids',lat:41.9779,lon:-91.6656}];
+const MILES=30,NWS='https://api.weather.gov',DOT='https://services.arcgis.com/8lRhdTsQyJpO52F1/arcgis/rest/services/';
+const BOX=[-94.1,41.45,-90.5,43.62];
+const COND=['Seasonal','Partially Covered','Completely Covered','Travel Not Advised','Impassable'];
+const STYLES={closure:'Closed',priority_closure:'Closed',lane_closure:'Lane closed',restriction:'Restriction',warning:'Warning',priority_warning:'Warning'};
+// Weather-related only: judged by the reason text the DOT gives, not by road names.
+const WX=/\b(snow\w*|ice|icy|iced|blizzards?|winter|wintry|flood\w*|high water|water (over|on)|standing water|fog\w*|winds?|windy|tornado\w*|storms?|thunderstorms?|blowing|drift\w*|visibility|freez\w*|sleet|slush\w*|hail|weather|slick|slippery|frost\w*|whiteout|washed out|washout|impassable)\b/i;
+const weather=e=>{const a=e.attributes;return WX.test([a.phrase,a.cause,a.msg0,a.msg1].join(' ').replace(/storm lake/gi,''))};
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const time=(d,o={hour:'numeric',minute:'2-digit'})=>new Date(d).toLocaleString('en-US',{timeZone:'America/Chicago',...o});
+const miles=(a,b,c,d)=>{const r=Math.PI/180,x=(d-b)*r*Math.cos((a+c)/2*r),y=(c-a)*r;return 3959*Math.hypot(x,y)};
+async function get(u,tries=3){for(let i=1;;i++){try{const r=await fetch(u,{cache:'no-store',signal:AbortSignal.timeout(20000)});if(!r.ok)throw Error('HTTP '+r.status);const j=await r.json();if(j.error)throw Error(j.error.message);return j}catch(e){if(i>=tries)throw e;await new Promise(r=>setTimeout(r,800*i))}}}
+const f=c=>c==null?null:c*9/5+32,deg=v=>v==null?'n/a':Math.round(v)+'°';
+const compass=d=>d==null?'':['N','NE','E','SE','S','SW','W','NW'][Math.round(d/45)%8]+' ';
+
+async function current(s){
+  if(!s.pt)s.pt=(await get(`${NWS}/points/${s.lat},${s.lon}`)).properties;
+  if(!s.st)s.st=(await get(s.pt.observationStations)).features;
+  // Nearest station with a temperature from the last two hours.
+  for(const x of s.st.slice(0,8)){
+    try{const o=(await get(`${NWS}/stations/${x.properties.stationIdentifier}/observations/latest`,1)).properties;
+      if(o.temperature?.value!=null&&Date.now()-new Date(o.timestamp)<72e5){const[lo,la]=x.geometry.coordinates;return{o,name:x.properties.name,mi:miles(s.lat,s.lon,la,lo)}}}catch{}
+  }
+  throw Error('No nearby station has reported in the last two hours');
+}
+function drawNow(s){
+  if(!s.cur)return `<div class="now"><h2>${s.n}</h2><p class="err">Current conditions are unavailable. ${esc(s.curErr||'')}</p></div>`;
+  const{o,name,mi}=s.cur,v=k=>o[k]?.value,t=f(v('temperature')),feel=f(v('windChill')??v('heatIndex')??v('temperature')),w=v('windSpeed'),g=v('windGust'),vis=v('visibility');
+  const mph=k=>Math.round(k/1.609344);
+  return `<div class="now"><h2>${s.n}</h2><div class="temp">${deg(t)}</div><p class="sky">${esc(o.textDescription||'Sky not reported')}, feels like ${deg(feel)}</p><dl>
+  <dt>Wind</dt><dd>${w==null?'Not reported':mph(w)==0?'Calm':compass(v('windDirection'))+mph(w)+' mph'+(g?`, gusts ${mph(g)}`:'')}</dd>
+  <dt>Visibility</dt><dd>${vis==null?'Not reported':+(vis/1609.344).toFixed(1)+' mi'}</dd>
+  <dt>Humidity</dt><dd>${v('relativeHumidity')==null?'Not reported':Math.round(v('relativeHumidity'))+'%'}</dd>
+  <dt>Dew point</dt><dd>${v('dewpoint')==null?'Not reported':deg(f(v('dewpoint')))}</dd></dl>
+  <p class="src">${esc(name)}, ${Math.round(mi)} mi away, observed ${time(o.timestamp)}${s.curErr?'. Latest update failed.':''}</p></div>`;
+}
+function days(p){const out=[];for(const x of p){const k=x.startTime.slice(0,10);if(x.isDaytime||!out.length)out.push({k,d:x.isDaytime?x:null,n:x.isDaytime?null:x});else out.at(-1).n=x}return out.slice(0,7)}
+function drawFc(s,lo,hi){
+  if(!s.fc)return `<div><h3>${s.n}</h3><p class="err">Forecast is unavailable. ${esc(s.fcErr||'')}</p></div>`;
+  const a=s.fc[0];
+  return `<div><h3>${s.n}</h3><p class="next"><b>${esc(a.name)}:</b> ${esc(a.detailedForecast)}</p>`+days(s.fc).map(({k,d,n})=>{
+    const H=d?.temperature,L=n?.temperature,m=d||n,pop=Math.max(d?.probabilityOfPrecipitation?.value??0,n?.probabilityOfPrecipitation?.value??0),a=Math.min(H??L,L??H),b=Math.max(H??L,L??H),q=x=>(x-lo)/(hi-lo||1)*100;
+    return `<div class="day"><b>${new Date(k+'T12:00Z').toLocaleDateString('en-US',{weekday:'short',timeZone:'UTC'})}</b><span>${esc(m.shortForecast)}</span><span class="t">${H!=null?`<b>${H}°</b>`:''}${H!=null&&L!=null?' / ':''}${L!=null?`${L}°`:''}</span><div class="track"><i style="left:${q(a)}%;width:${Math.max(3,q(b)-q(a))}%"></i></div><span class="p">${pop?pop+'% precip, wind':'Wind'} ${esc(m.windDirection)} ${esc(m.windSpeed)}</span></div>`}).join('')+(s.fcErr?'<p class="err">Latest forecast update failed. Showing the earlier one.</p>':'')+'</div>';
+}
+function drawAlerts(){
+  const m=new Map;for(const s of SITES)for(const a of s.al||[]){const e=m.get(a.id)||{...a.properties,w:[]};e.w.push(s.n);m.set(a.id,e)}
+  const bad=SITES.filter(s=>s.alErr).map(s=>s.n);
+  $('alerts').innerHTML=m.size||bad.length?'<div class="in">'+[...m.values()].map(a=>`<details><summary><b>${esc(a.event)}</b>: ${a.w.join(', ')}${a.ends||a.expires?', until '+time(a.ends||a.expires,{weekday:'short',hour:'numeric',minute:'2-digit'}):''}</summary><pre>${esc(a.description)}\n\n${esc(a.instruction)}</pre></details>`).join('')+(bad.length?`<p>Alerts could not be checked for ${bad.join(', ')}.</p>`:'')+'</div>':'';
+}
+let roads=null,events=null,roadErr='',evErr='';
+const q=(svc,fields,extra='')=>get(`${DOT}${svc}/FeatureServer/0/query?where=1%3D1&geometry=${BOX}&geometryType=esriGeometryEnvelope&inSR=4326&outSR=4326&outFields=${fields}&f=json${extra}`);
+const level=r=>COND.indexOf(r.attributes.ROAD_CONDITION);
+function drawRoads(){
+  const W=800,kx=Math.cos(42.5*Math.PI/180),sc=W/((BOX[2]-BOX[0])*kx),H=Math.round((BOX[3]-BOX[1])*sc),X=l=>((l-BOX[0])*kx*sc).toFixed(1),Y=l=>((BOX[3]-l)*sc).toFixed(1);
+  const closed=(events||[]).filter(e=>/closure$/.test(e.attributes.STYLE)&&e.attributes.STYLE!='lane_closure'&&e.geometry);
+  $('map').innerHTML=roads?`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Map of road conditions around the three sites">`+[...roads].sort((a,b)=>level(a)-level(b)).map(r=>`<path fill="none" stroke-linecap="round" style="stroke:var(--r${Math.max(0,level(r))})" stroke-width="${level(r)>0?5:2.5}" d="${(r.geometry?.paths||[]).map(p=>'M'+p.map(c=>X(c[0])+' '+Y(c[1])).join('L')).join('')}"><title>${esc(r.attributes.ROUTE_NAME||r.attributes.ROUTE)}: ${esc(r.attributes.ROAD_CONDITION)}</title></path>`).join('')
+   +closed.map(e=>`<text x="${X(e.geometry.x)}" y="${Y(e.geometry.y)}" font-size="22" text-anchor="middle" dominant-baseline="central" style="fill:var(--r4)">✕<title>${esc(e.attributes.headline)}</title></text>`).join('')
+   +SITES.map(s=>`<circle cx="${X(s.lon)}" cy="${Y(s.lat)}" r="9" style="fill:var(--ink);stroke:var(--panel)" stroke-width="3"/><text x="${+X(s.lon)+15}" y="${+Y(s.lat)-10}" font-size="24">${s.n}</text>`).join('')+'</svg>':`<p class="err">The road condition map is unavailable. ${esc(roadErr)}</p>`;
+  $('key').innerHTML=COND.map((c,i)=>`<li><i style="background:var(--r${i})"></i>${c=='Seasonal'?'Seasonal (normal)':c}</li>`).join('')+'<li><i class="x">✕</i> Weather closure</li>';
+  $('roads').innerHTML=SITES.map(s=>{
+    const near=(roads||[]).filter(r=>(r.geometry?.paths||[]).flat().some(c=>miles(s.lat,s.lon,c[1],c[0])<=MILES)),g=new Map;
+    for(const r of near){const l=level(r);if(l==0)continue;const n=r.attributes.ROUTE_NAME||r.attributes.ROUTE;if(!g.has(n)||level(g.get(n))<l)g.set(n,r)}
+    const list=[...g].sort((a,b)=>level(b[1])-level(a[1])),row=([n,r])=>`<li><i style="background:var(--r${Math.max(0,level(r))})"></i><b>${esc(n)}</b> ${esc(r.attributes.ROAD_CONDITION||'condition not reported')}<small>${esc(r.attributes.HL_PAVEMENT_CONDITION)}</small></li>`;
+    const seen=new Set,ev=(events||[]).filter(e=>STYLES[e.attributes.STYLE]&&e.geometry&&miles(s.lat,s.lon,e.geometry.y,e.geometry.x)<=MILES&&!seen.has(e.attributes.ID)&&seen.add(e.attributes.ID)).sort((a,b)=>Object.keys(STYLES).indexOf(a.attributes.STYLE)-Object.keys(STYLES).indexOf(b.attributes.STYLE));
+    const er=e=>{const a=e.attributes;return `<li><b>${/closure$/.test(a.STYLE)?'<i class="x">✕</i> ':''}${esc(a.Route)}</b> ${esc(a.phrase||STYLES[a.STYLE])}<small>${esc(a.msg0||a.headline)}${/^https:/.test(a.linktxt||'')?` <a href="${esc(a.linktxt)}">Details</a>`:''}</small></li>`};
+    const fold=(l,fn,w)=>l.slice(0,4).map(fn).join('')+(l.length>4?`<li><details><summary>Show ${l.length-4} more ${w}</summary><ul>${l.slice(4).map(fn).join('')}</ul></details></li>`:'');
+    return `<div class="rd"><h3>${s.n}</h3><ul>${events?ev.length?fold(ev,er,"on the list"):'<li>No weather-related closures listed.</li>':`<li class="err">Closures are unavailable. ${esc(evErr)}</li>`}${roads?!near.length?'<li>No road condition reports nearby.</li>':list.length?fold(list,row,"on the list"):'<li>All reported roads are in normal seasonal condition.</li>':'<li class="err">Road conditions are unavailable.</li>'}</ul></div>`}).join('')
+   +(roads&&roadErr||events&&evErr?'<p class="err">Latest road update failed. Showing earlier data.</p>':'');
+}
+function drawWx(){
+  $('now').innerHTML=SITES.map(drawNow).join('');
+  const t=SITES.flatMap(s=>s.fc?days(s.fc).flatMap(d=>[d.d,d.n]).filter(Boolean).map(p=>p.temperature):[]),lo=Math.min(...t),hi=Math.max(...t);
+  $('fc').innerHTML=SITES.map(s=>drawFc(s,lo,hi)).join('');drawAlerts();
+}
+// Radar: one transparent NWS image per time, laid over an outline map drawn here.
+const RB=[-97.4,39.9,-89.4,44],GEO={"c":[[[-93.97,43.5],[-93.97,43.26],[-93.5,43.26],[-93.5,42.91],[-93.97,42.91],[-93.97,43.26]],[[-92.08,43.5],[-92.08,43.21],[-92.56,43.21],[-92.55,43.5]],[[-93.56,40.58],[-93.56,40.9],[-93.1,40.9],[-93.1,40.58]],[[-93.5,42.91],[-93.03,42.91],[-93.03,42.56],[-93.5,42.56],[-93.5,42.91]],[[-92.08,42.91],[-92.08,43.08],[-91.6,43.08],[-91.61,42.64]],[[-91.6,42.3],[-91.83,42.3],[-92.06,42.3]],[[-94.44,42.56],[-94.91,42.56],[-94.91,42.91],[-94.44,42.91],[-94.44,42.65],[-93.97,42.64],[-93.97,42.56],[-93.97,42.47],[-93.93,42.47],[-93.93,42.21],[-94.16,42.21],[-94.4,42.21],[-94.4,42.47],[-94.44,42.47],[-94.44,42.56],[-94.44,42.65]],[[-93.93,42.21],[-93.7,42.21],[-93.7,41.86],[-93.82,41.86],[-94.16,41.86],[-94.16,42.21]],[[-94.47,40.57],[-94.47,40.9],[-94.02,40.9],[-94.02,40.57]],[[-94.47,40.9],[-94.93,40.9],[-94.93,41.16],[-94.7,41.16],[-94.47,41.16]],[[-92.64,41.16],[-92.41,41.16],[-92.18,41.16],[-92.18,40.9],[-92.64,40.9],[-92.64,41.16],[-92.87,41.16],[-92.87,41.51],[-92.76,41.51],[-92.41,41.51],[-92.41,41.16]],[[-94.7,41.16],[-94.7,41.33],[-94.7,41.5],[-94.24,41.5],[-94.24,41.16]],[[-93.97,42.56],[-93.5,42.56],[-93.5,42.47],[-93.46,42.47],[-93.46,42.21],[-93.7,42.21]],[[-93.03,42.56],[-93.03,42.47],[-93,42.47],[-93,42.21]],[[-93.23,42.21],[-93,42.21],[-92.77,42.21],[-92.77,41.86],[-93.23,41.86],[-93.23,42.21],[-93.46,42.21]],[[-96.5,42.56],[-95.86,42.56],[-95.74,42.56],[-95.39,42.56],[-95.39,42.47],[-95.32,42.47],[-95.32,42.21],[-95.67,42.21],[-95.67,42.47],[-95.74,42.48],[-95.74,42.56]],[[-93.33,41.49],[-93.33,41.51],[-92.87,41.51]],[[-92.87,41.16],[-93.1,41.16],[-93.33,41.16]],[[-92.76,41.51],[-92.76,41.6],[-92.77,41.6],[-92.77,41.86],[-92.3,41.86],[-92.3,41.78],[-92.3,41.51],[-92.41,41.51]],[[-93.7,41.86],[-93.35,41.86],[-93.35,41.6],[-93.33,41.6],[-93.33,41.51]],[[-94.24,41.5],[-93.9,41.5],[-93.79,41.51],[-93.44,41.51],[-93.41,41.49],[-93.33,41.49],[-93.33,41.16],[-93.56,41.16],[-93.79,41.16],[-93.79,41.51],[-93.79,41.6],[-93.82,41.6],[-93.82,41.86]],[[-93.79,41.16],[-94.01,41.16]],[[-92.18,40.6],[-92.18,40.9],[-91.72,40.9],[-91.72,40.81],[-91.72,40.6]],[[-91.72,40.9],[-91.72,41.16],[-91.49,41.16],[-91.37,41.16],[-91.37,41.07],[-91.37,40.81],[-91.41,40.81],[-91.72,40.81]],[[-91.13,42.3],[-90.9,42.29],[-90.9,42.03],[-90.9,41.95]],[[-91.37,41.95],[-91.36,42.3]],[[-95.32,42.21],[-95.09,42.21],[-94.86,42.21],[-94.63,42.21],[-94.63,41.86],[-94.75,41.86],[-95.09,41.86],[-95.09,42.21]],[[-94.63,42.21],[-94.4,42.21]],[[-94.16,41.86],[-94.28,41.86],[-94.63,41.86]],[[-94.44,43.5],[-94.44,43.26],[-94.91,43.26],[-94.91,43.5]],[[-93.5,43.5],[-93.5,43.26],[-93.03,43.26],[-93.03,43.21],[-93.03,42.91],[-92.56,42.91],[-92.56,43.21],[-93.03,43.21]],[[-93.03,43.26],[-93.03,43.5]],[[-94.93,40.9],[-95.38,40.9],[-95.38,41.16],[-95.15,41.16],[-94.93,41.16]],[[-91.72,41.16],[-91.95,41.16],[-91.95,41.51],[-91.83,41.51],[-91.52,41.51],[-91.51,41.47],[-91.48,41.42],[-91.49,41.16]],[[-93.1,41.16],[-93.1,40.9],[-92.64,40.9]],[[-93.03,42.56],[-92.56,42.56]],[[-92.53,42.3],[-92.77,42.3],[-92.77,42.21]],[[-94.75,41.86],[-94.75,41.6],[-94.7,41.6],[-94.7,41.5],[-95.04,41.5]],[[-91.37,41.86],[-91.37,41.95],[-90.9,41.95],[-90.9,41.77],[-90.9,41.6],[-91.37,41.6],[-91.37,41.86],[-91.83,41.86],[-91.83,41.95],[-91.83,42.3]],[[-92.3,41.51],[-91.95,41.51]],[[-91.95,41.16],[-92.18,41.16]],[[-95.39,43.5],[-95.39,43.26],[-94.91,43.26],[-94.91,42.91],[-95.39,42.91],[-95.39,42.56],[-94.91,42.56],[-94.91,42.47],[-94.86,42.47],[-94.86,42.21]],[[-95.56,41.86],[-95.09,41.86],[-95.09,41.6],[-95.04,41.6],[-95.04,41.5],[-95.15,41.51],[-95.5,41.51],[-95.5,41.6],[-95.56,41.6],[-95.56,41.86],[-95.67,41.86],[-95.67,42.21],[-96.36,42.21]],[[-96,41.51],[-95.5,41.51]],[[-95.15,41.51],[-95.15,41.16]],[[-95.38,41.16],[-95.88,41.16]],[[-91.07,41.33],[-91.37,41.34],[-91.37,41.42],[-91.37,41.6]],[[-90.9,41.6],[-90.78,41.6],[-90.79,41.45]],[[-95.38,40.9],[-95.81,40.9]],[[-96.55,43.26],[-96.1,43.26],[-95.86,43.26],[-95.39,43.26],[-95.39,42.91],[-95.86,42.91],[-95.86,43],[-95.86,43.26],[-95.86,43.5]],[[-93.35,41.86],[-93.23,41.86]],[[-91.37,41.07],[-90.95,41.07]],[[-91.11,40.7],[-91.28,40.75],[-91.29,40.77],[-91.41,40.81]],[[-96.54,42.91],[-95.86,42.91],[-95.86,42.56]],[[-91.13,42.65],[-90.9,42.65],[-90.9,42.68]],[[-90.47,42.38],[-90.66,42.38],[-90.66,42.29],[-90.9,42.29]],[[-95.38,40.9],[-95.38,40.73],[-95.37,40.73],[-95.37,40.58]],[[-92.08,43.08],[-92.08,43.21]],[[-91.37,41.42],[-91.48,41.42]],[[-92.3,41.86],[-91.83,41.86]],[[-94.47,40.9],[-94.47,41.16],[-94.24,41.16],[-94.01,41.16],[-94.02,40.9],[-93.56,40.9],[-93.56,41.16]],[[-92.3,41.86],[-92.3,42.3]],[[-93.97,42.64],[-93.97,42.91],[-94.44,42.91],[-94.44,43.26]],[[-90.9,41.77],[-90.79,41.77],[-90.71,41.73],[-90.67,41.76],[-90.58,41.76],[-90.54,41.78],[-90.47,41.77],[-90.41,41.73],[-90.32,41.73]],[[-96.14,41.87],[-95.67,41.86]],[[-94.93,40.9],[-94.93,40.73],[-94.91,40.73],[-94.91,40.58]],[[-91.61,43.5],[-91.61,43.34],[-91.6,43.08],[-91.18,43.08]],[[-94.24,41.5],[-94.24,41.6],[-94.28,41.6],[-94.28,41.86]],[[-90.15,42.03],[-90.9,42.03]],[[-92.56,42.64],[-92.08,42.64],[-92.08,42.47],[-92.06,42.47],[-92.06,42.3],[-92.3,42.3],[-92.53,42.3],[-92.53,42.47],[-92.56,42.47],[-92.56,42.56],[-92.56,42.64],[-92.56,42.91],[-92.08,42.91],[-92.08,42.64],[-91.61,42.64],[-91.13,42.65],[-91.13,42.3],[-91.36,42.3],[-91.6,42.3],[-91.6,42.47],[-91.61,42.47],[-91.61,42.64]],[[-92.64,40.59],[-92.64,40.9]],[[-91.83,41.51],[-91.83,41.6],[-91.83,41.86]]],"s":[[[-90.21,38.72],[-90.17,38.77],[-90.12,38.81],[-90.11,38.85],[-90.25,38.92],[-90.28,38.92],[-90.31,38.92],[-90.41,38.96],[-90.45,38.97],[-90.47,38.96],[-90.51,38.9],[-90.55,38.87],[-90.59,38.87],[-90.63,38.89],[-90.66,38.93],[-90.67,38.98],[-90.71,39.06],[-90.68,39.09],[-90.71,39.16],[-90.72,39.22],[-90.79,39.31],[-90.94,39.4],[-91.01,39.43],[-91.06,39.47],[-91.1,39.54],[-91.15,39.55],[-91.18,39.6],[-91.22,39.62],[-91.31,39.69],[-91.37,39.73],[-91.36,39.76],[-91.37,39.81],[-91.43,39.84],[-91.45,39.87],[-91.42,39.93],[-91.44,39.95],[-91.49,40.04],[-91.51,40.18],[-91.5,40.2],[-91.5,40.25],[-91.49,40.28],[-91.45,40.36],[-91.42,40.38],[-91.49,40.38],[-91.53,40.41],[-91.53,40.46],[-91.56,40.46],[-91.62,40.51],[-91.62,40.54],[-91.68,40.55],[-91.72,40.6],[-91.73,40.61],[-91.94,40.61],[-92.18,40.6],[-92.35,40.6],[-92.64,40.59],[-92.71,40.59],[-93.1,40.58],[-93.37,40.58],[-93.56,40.58],[-93.78,40.58],[-94.02,40.57],[-94.23,40.57],[-94.47,40.57],[-94.63,40.57],[-94.91,40.58],[-95.2,40.58],[-95.37,40.58],[-95.76,40.59]],[[-96.45,42.49],[-96.51,42.48],[-96.53,42.51],[-96.61,42.51],[-96.63,42.52],[-96.64,42.55],[-96.71,42.61],[-96.69,42.65],[-96.73,42.67],[-96.8,42.67],[-96.81,42.7],[-96.91,42.73],[-96.95,42.72],[-96.98,42.76],[-97.02,42.76],[-97.13,42.77],[-97.16,42.8],[-97.21,42.81],[-97.22,42.85],[-97.31,42.87],[-97.36,42.85],[-97.42,42.87],[-97.44,42.85],[-97.48,42.85],[-97.63,42.85],[-97.68,42.84],[-97.77,42.85],[-97.85,42.87],[-97.87,42.86],[-97.91,42.79],[-97.95,42.77],[-98.02,42.76],[-98.15,42.84],[-98.17,42.84],[-98.26,42.87],[-98.31,42.88],[-98.35,42.9],[-98.47,42.95],[-98.5,43]],[[-96.45,43.5],[-96.45,43.85],[-96.45,44.2],[-96.45,44.54],[-96.45,44.63],[-96.45,44.81],[-96.45,44.98],[-96.45,45.27]],[[-92.75,45.3],[-92.76,45.29],[-92.76,45.21],[-92.77,45.19],[-92.75,45.11],[-92.8,45.06],[-92.76,45.03],[-92.77,44.97],[-92.75,44.94],[-92.77,44.9],[-92.77,44.86],[-92.76,44.84],[-92.81,44.77],[-92.8,44.75],[-92.73,44.71],[-92.62,44.64],[-92.62,44.62],[-92.57,44.6],[-92.54,44.57],[-92.43,44.57],[-92.34,44.55],[-92.32,44.54],[-92.3,44.5],[-92.24,44.45],[-92.21,44.44],[-92.09,44.41],[-91.97,44.37],[-91.92,44.33],[-91.92,44.29],[-91.9,44.27],[-91.89,44.23],[-91.86,44.19],[-91.82,44.16],[-91.72,44.13],[-91.71,44.1],[-91.59,44.03],[-91.56,44.03],[-91.44,44],[-91.42,43.98],[-91.39,43.95],[-91.29,43.85],[-91.25,43.77],[-91.26,43.73],[-91.27,43.68],[-91.27,43.62],[-91.23,43.58],[-91.25,43.55],[-91.22,43.5],[-91.61,43.5],[-91.73,43.5],[-92.08,43.5],[-92.45,43.5],[-92.55,43.5],[-93.03,43.5],[-93.05,43.5],[-93.5,43.5],[-93.65,43.5],[-93.97,43.5],[-94.25,43.5],[-94.44,43.5],[-94.85,43.5],[-94.91,43.5],[-95.39,43.5],[-95.46,43.5],[-95.86,43.5],[-96.05,43.5],[-96.45,43.5],[-96.6,43.5],[-96.58,43.48],[-96.6,43.45],[-96.53,43.39],[-96.53,43.3],[-96.58,43.3],[-96.55,43.26],[-96.56,43.22],[-96.48,43.22],[-96.47,43.15],[-96.44,43.12],[-96.45,43.08],[-96.51,43.05],[-96.49,43],[-96.52,42.98],[-96.5,42.96],[-96.54,42.91],[-96.54,42.85],[-96.58,42.84],[-96.59,42.79],[-96.63,42.77],[-96.63,42.71],[-96.58,42.68],[-96.51,42.63],[-96.5,42.56],[-96.48,42.56],[-96.49,42.52],[-96.45,42.49],[-96.4,42.48],[-96.38,42.45],[-96.41,42.41],[-96.41,42.34],[-96.37,42.32],[-96.36,42.28],[-96.32,42.23],[-96.36,42.21],[-96.35,42.17],[-96.27,42.12],[-96.27,42.05],[-96.22,42.03],[-96.24,42.01],[-96.18,42],[-96.19,41.98],[-96.13,41.97],[-96.14,41.92],[-96.16,41.91],[-96.14,41.87],[-96.11,41.82],[-96.07,41.8],[-96.08,41.76],[-96.11,41.74],[-96.08,41.7],[-96.12,41.68],[-96.09,41.65],[-96.12,41.61],[-96.08,41.58],[-96.09,41.53],[-96.04,41.51],[-96.03,41.54],[-96,41.54],[-96,41.51],[-96,41.47],[-95.93,41.46],[-95.94,41.39],[-95.95,41.34],[-95.88,41.32],[-95.93,41.28],[-95.91,41.23],[-95.92,41.19],[-95.84,41.17],[-95.88,41.16],[-95.86,41.08],[-95.88,41.05],[-95.86,41],[-95.83,40.98],[-95.84,40.94],[-95.81,40.9],[-95.84,40.87],[-95.85,40.81],[-95.83,40.78],[-95.88,40.75],[-95.89,40.72],[-95.83,40.67],[-95.79,40.66],[-95.75,40.61],[-95.76,40.59],[-95.77,40.53],[-95.71,40.52],[-95.69,40.56],[-95.65,40.54],[-95.7,40.51],[-95.7,40.47],[-95.66,40.44],[-95.66,40.41],[-95.62,40.31],[-95.55,40.29],[-95.56,40.26],[-95.55,40.26],[-95.48,40.25],[-95.48,40.18],[-95.39,40.12],[-95.42,40.05],[-95.31,40],[-95.34,40],[-95.79,40],[-96.01,40],[-96.24,40],[-96.46,40],[-96.81,40],[-96.92,40],[-97.37,40],[-97.82,40],[-97.93,40],[-98.27,40],[-98.5,40]],[[-90.64,42.51],[-90.64,42.54],[-90.71,42.63],[-90.9,42.68],[-90.98,42.7],[-91.07,42.75],[-91.1,42.88],[-91.15,42.9],[-91.16,42.99],[-91.18,43.08],[-91.18,43.13],[-91.15,43.15],[-91.12,43.2],[-91.06,43.25],[-91.11,43.31],[-91.2,43.35],[-91.21,43.42],[-91.23,43.46],[-91.22,43.5]],[[-91.42,40.38],[-91.37,40.39],[-91.38,40.44],[-91.37,40.51],[-91.41,40.54],[-91.36,40.6],[-91.25,40.64],[-91.18,40.64],[-91.12,40.67],[-91.11,40.7],[-91.09,40.83],[-91.06,40.85],[-91.01,40.9],[-90.97,40.92],[-90.94,41.01],[-90.95,41.07],[-90.95,41.1],[-90.99,41.16],[-91.04,41.17],[-91.11,41.24],[-91.07,41.33],[-91.04,41.42],[-90.98,41.43],[-90.93,41.42],[-90.85,41.46],[-90.79,41.45],[-90.74,41.45],[-90.65,41.47],[-90.59,41.51],[-90.56,41.52],[-90.46,41.52],[-90.4,41.57],[-90.34,41.59],[-90.34,41.65],[-90.31,41.7],[-90.32,41.73],[-90.24,41.78],[-90.18,41.81],[-90.18,41.84],[-90.15,41.93],[-90.17,41.96],[-90.14,42.01],[-90.15,42.03],[-90.17,42.08],[-90.16,42.12],[-90.21,42.15],[-90.32,42.19],[-90.38,42.21],[-90.43,42.28],[-90.42,42.33],[-90.47,42.38],[-90.56,42.42],[-90.56,42.44],[-90.64,42.47],[-90.64,42.51],[-90.43,42.51],[-89.93,42.51],[-89.84,42.51],[-89.4,42.5],[-89.36,42.5],[-88.94,42.5],[-88.78,42.49],[-88.71,42.49],[-88.31,42.5]],[[-95.31,40],[-95.25,39.95],[-95.2,39.94],[-95.2,39.9],[-95.15,39.91],[-95.14,39.88],[-95.04,39.86],[-94.99,39.9],[-94.93,39.89],[-94.94,39.86],[-94.88,39.82],[-94.88,39.8],[-94.92,39.79],[-94.91,39.76],[-94.87,39.77],[-94.87,39.73],[-94.91,39.73],[-94.96,39.75],[-94.97,39.68],[-95.03,39.67],[-95.05,39.62],[-95.05,39.59],[-95.11,39.57],[-95.1,39.53],[-95.05,39.5],[-95.05,39.47],[-94.99,39.45],[-94.97,39.42],[-94.92,39.38],[-94.88,39.38],[-94.91,39.35],[-94.89,39.29],[-94.82,39.24],[-94.83,39.22],[-94.77,39.2],[-94.76,39.18],[-94.71,39.17],[-94.68,39.18],[-94.66,39.16],[-94.6,39.16],[-94.61,39.11],[-94.61,39.04],[-94.61,38.85],[-94.61,38.74]]]};
+const RW='https://opengeo.ncep.noaa.gov/geoserver/conus/conus_bref_qcd/ows?service=WMS&',rx=l=>((l-RB[0])/(RB[2]-RB[0])*1200).toFixed(1),ry=l=>((RB[3]-l)/(RB[3]-RB[1])*828).toFixed(1);
+const line=(ls,st)=>`<path fill="none" style="${st}" d="${ls.map(l=>'M'+l.map(c=>rx(c[0])+' '+ry(c[1])).join('L')).join('')}"/>`;
+$('base').innerHTML=line(GEO.c,'stroke:var(--line);stroke-width:1.5');
+$('over').innerHTML=line(GEO.s,'stroke:var(--soft);stroke-width:2.5')+SITES.map(s=>`<circle cx="${rx(s.lon)}" cy="${ry(s.lat)}" r="9" style="fill:var(--ink);stroke:var(--panel)" stroke-width="3"/><text x="${+rx(s.lon)+15}" y="${+ry(s.lat)-10}" font-size="26">${s.n}</text>`).join('');
+let frames=[],at=0,timer=0,radErr='';
+function show(i){at=i;frames.forEach((f,j)=>f.img.classList.toggle('on',j==i));const f=frames[i];$('rs').value=i;$('rt').textContent=time(f.t);
+  const old=(Date.now()-frames.at(-1).t)/6e4;
+  $('rs').setAttribute('aria-valuetext',time(f.t));
+  $('rn').textContent=radErr?'Latest radar update failed. Showing the earlier images.':old>20?`The newest radar image is ${Math.round(old)} minutes old.`:i==frames.length-1?'Latest image':Math.round((frames.at(-1).t-f.t)/6e4)+' minutes before the latest';if(f.dry)$('rn').textContent+=(/[.]$/.test($('rn').textContent)?' ':'. ')+'No rain or snow showing on radar.'}
+function stop(){clearInterval(timer);timer=0;$('rp').textContent='Play last hour'}
+$('rp').onclick=()=>{if(timer)return stop();$('rp').textContent='Pause';let hold=0;if(at==frames.length-1)show(0);timer=setInterval(()=>{if(at<frames.length-1)show(at+1);else if(++hold>2){hold=0;show(0)}},600)};
+$('rs').oninput=e=>{stop();show(+e.target.value)};
+// True when the image has no echoes at all, so an empty map can say so.
+function dry(img){try{const c=document.createElement('canvas');c.width=600;c.height=414;const g=c.getContext('2d');g.drawImage(img,0,0,600,414);const d=g.getImageData(0,0,600,414).data;for(let i=3;i<d.length;i+=4)if(d[i]>20)return false;return true}catch{return false}}
+async function radar(){
+  try{
+    const r=await fetch(RW+'version=1.3.0&request=GetCapabilities',{cache:'no-store',signal:AbortSignal.timeout(30000)});if(!r.ok)throw Error('HTTP '+r.status);
+    const x=new DOMParser().parseFromString(await r.text(),'text/xml'),ts=[...x.getElementsByTagName('*')].find(e=>e.localName=='Dimension'&&e.getAttribute('name')=='time')?.textContent.split(',').map(t=>t.trim()).filter(t=>!isNaN(Date.parse(t)));
+    if(!ts?.length)throw Error('No radar times listed');
+    // Seven frames, about ten minutes apart, ending at the newest.
+    const end=Date.parse(ts.at(-1)),pick=[...new Set([60,50,40,30,20,10,0].map(m=>ts.reduce((a,b)=>Math.abs(Date.parse(b)-end+m*6e4)<Math.abs(Date.parse(a)-end+m*6e4)?b:a)))];
+    const got=(await Promise.all(pick.map(t=>new Promise(ok=>{const img=new Image(1200,828);img.alt='';img.crossOrigin='anonymous';img.onload=()=>ok({t:Date.parse(t),img,dry:dry(img)});img.onerror=()=>ok(null);
+      img.src=RW+`version=1.1.1&request=GetMap&layers=conus_bref_qcd&styles=&srs=EPSG:4326&bbox=${RB}&width=1200&height=828&format=image/png&transparent=true&time=${encodeURIComponent(t)}`})))).filter(Boolean);
+    if(got.at(-1)?.t!==end)throw Error('The newest radar image did not load');
+    stop();frames=got;radErr='';$('imgs').replaceChildren(...got.map(f=>f.img));$('rs').max=got.length-1;$('rs').disabled=$('rp').disabled=got.length<2;show(got.length-1);
+  }catch(e){radErr=e.message||'Failed';if(frames.length)show(at);else{$('rt').textContent='Radar unavailable';$('rn').textContent=radErr}}
+}
+let busy=false,last=0;
+async function load(){
+  if(busy)return;busy=true;$('go').disabled=true;$('stamp').textContent='Updating…';
+  await Promise.all([radar(),...SITES.map(async s=>{
+    try{s.cur=await current(s);s.curErr=''}catch(e){s.curErr=e.message}
+    try{s.pt??=(await get(`${NWS}/points/${s.lat},${s.lon}`)).properties;s.fc=(await get(s.pt.forecast)).properties.periods;s.fcErr=''}catch(e){s.fcErr=e.message}
+    try{s.al=(await get(`${NWS}/alerts/active?point=${s.lat},${s.lon}`)).features;s.alErr=''}catch(e){s.alErr=e.message}
+  }),
+  q('511_IA_Road_Conditions_View','ROUTE,ROUTE_NAME,LONG_NAME,ROAD_CONDITION,HL_PAVEMENT_CONDITION','&maxAllowableOffset=0.004&geometryPrecision=4').then(j=>{roads=j.features;roadErr=''},e=>{roadErr=e.message}),
+  q('CARS511_Iowa_View','ID,Route,STYLE,headline,phrase,cause,msg0,msg1,linktxt').then(j=>{events=j.features.filter(weather);evErr=''},e=>{evErr=e.message})]);
+  drawWx();drawRoads();
+  const bad=radErr||roadErr||evErr||SITES.some(s=>s.curErr||s.fcErr||s.alErr);last=Date.now();
+  $('stamp').textContent=(bad?'Some data failed to load, tried ':'Updated ')+time(last);$('go').disabled=false;busy=false;
+}
+$('mi').textContent=MILES;$('go').onclick=load;setInterval(load,6e5);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-last>6e5)load()});
+load();
+}</script></body></html>
